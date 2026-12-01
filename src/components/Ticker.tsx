@@ -1,27 +1,21 @@
-﻿import { useState, useEffect } from 'react'
+import { ARCHIVED_AT } from '../archive'
 
 interface TickerProps {
   items: Array<{ title: string; source_name: string; published_at?: string | null }>
 }
 
 export function Ticker({ items }: TickerProps) {
-  const [time, setTime] = useState(new Date())
-  useEffect(() => {
-    const id = setInterval(() => setTime(new Date()), 1000)
-    return () => clearInterval(id)
-  }, [])
-
   const headlines = items.slice(0, 12)
   const text = headlines.map(i => i.title).join(' // ')
   const doubled = text + '     >>>     ' + text
 
-  const hhmm = time.toUTCString().slice(17, 22) + ' UTC'
+  const hhmm = new Date(ARCHIVED_AT).toUTCString().slice(17, 22) + ' UTC'
 
   return (
     <div className="ticker-bar">
-      <div className="ticker-live">
+      <div className="ticker-live ticker-archived">
         <div className="ticker-live-dot" />
-        LIVE
+        ARCHIVED
       </div>
       <div className="ticker-scroll-wrap">
         <div className="ticker-scroll">

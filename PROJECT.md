@@ -1,5 +1,7 @@
 # Project document — hantavirus-dashboard
 
+> **Archived 30 November 2026.** This describes the project as it ran. The scheduled ingest workflow (`ingest.yml`) has been removed and the data is frozen; see the README.
+
 High-level **architecture**, **data flow**, and **extension points** for collaborators and AI agents working on new modules.
 
 ---

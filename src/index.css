@@ -1,4 +1,4 @@
-﻿@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
 
 :root {
   color-scheme: dark;
@@ -629,5 +629,10 @@ code { font-family: 'Share Tech Mono', monospace; font-size: .85em; background: 
 @keyframes pulse-ring { 0%{box-shadow:0 0 0 0 rgba(255,68,68,.55)} 70%{box-shadow:0 0 0 8px rgba(255,68,68,0)} 100%{box-shadow:0 0 0 0 rgba(255,68,68,0)} }
 .top-badge { padding:.2rem .6rem; border-radius:2px; border:1px solid rgba(255,68,68,.4); color:var(--confirmed); font-size:.65rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; font-family:'Share Tech Mono',monospace; }
 
-
-
+/* Retired-project styling */
+.archive-banner { padding:.5rem 1rem; background:#1A1405; border-bottom:1px solid rgba(255,191,0,.35); color:#FFBF00; font-size:.74rem; font-family:'Share Tech Mono',monospace; letter-spacing:.03em; }
+.archive-banner strong { letter-spacing:.12em; }
+.ticker-archived { color:#FFBF00; }
+.ticker-archived .ticker-live-dot { background:#FFBF00; animation:none; box-shadow:none; }
+.top-badge--archived { border-color:rgba(255,191,0,.45); color:#FFBF00; }
+.fresh-archived { background:#FFBF00; box-shadow:none; }

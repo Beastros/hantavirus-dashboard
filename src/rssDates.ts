@@ -1,3 +1,5 @@
+import { archiveNow } from './archive'
+
 /**
  * RSS often emits `published_at` as date-only (`YYYY-MM-DD`). Parsing that as ISO UTC midnight
  * skews "hours ago" — use local noon for date-only strings.
@@ -21,7 +23,7 @@ export function formatShortDate(ts: number): string {
 }
 
 export function timeAgoFromTs(ts: number): string {
-  const diff = Date.now() - ts
+  const diff = archiveNow() - ts
   if (diff < 60_000) return 'just now'
   const h = Math.floor(diff / 3600000)
   if (h < 1) return `${Math.floor(diff / 60_000)}m ago`

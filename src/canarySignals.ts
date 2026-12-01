@@ -1,5 +1,6 @@
 import type { CasesFile, NewsFile, NewsItem, RegionCase } from './types'
 import { parsePublishedInstant } from './rssDates'
+import { archiveNow } from './archive'
 
 export type CanaryLevel = 'ok' | 'watch' | 'alert'
 
@@ -24,7 +25,7 @@ function dataHref(base: string, file: string): string {
 function minsSince(iso: string): number {
   const t = new Date(iso).getTime()
   if (Number.isNaN(t)) return 999999
-  return Math.floor((Date.now() - t) / 60_000)
+  return Math.floor((archiveNow() - t) / 60_000)
 }
 
 function ingestRow(ingestStatus: Record<string, unknown> | null, base: string): CanaryRow {
@@ -63,7 +64,7 @@ function ingestRow(ingestStatus: Record<string, unknown> | null, base: string): 
 function newsBundleRow(news: NewsFile, base: string): CanaryRow {
   const mins = minsSince(news.fetched_at)
   const n = news.items?.length ?? 0
-  const cutoff = Date.now() - 48 * 3600_000
+  const cutoff = archiveNow() - 48 * 3600_000
   let recent = 0
   for (const it of news.items || []) {
     const ts = parsePublishedInstant(it.published_at)

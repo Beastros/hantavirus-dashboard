@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { OutbreakMap } from './components/OutbreakMap'
 import { IntelFeed } from './components/IntelFeed'
 import { RegionList } from './components/RegionList'
@@ -24,6 +24,7 @@ import type { ShipTrackPoint } from './loadData'
 import type { CasesFile, NewsFile, RedditIntelFile } from './types'
 import { EMPTY_REDDIT_INTEL } from './types'
 import { countByOutcome, registryRows } from './registryUtils'
+import { ARCHIVED_DATE } from './archive'
 
 type ShipPosState = { lat: number; lng: number; name?: string; course?: number | null }
 
@@ -125,43 +126,7 @@ export default function App() {
         if (!cancelled) setRedditIntel(EMPTY_REDDIT_INTEL)
       })
 
-    const refresh = setInterval(async () => {
-      try {
-        const [c, n] = await Promise.all([loadCases(), loadNews()])
-        setCases(c); setNews(n)
-      } catch {}
-      loadIndividualCases()
-        .then((d: any) => {
-          setIndividualCases(d.cases || [])
-          setRegistryUpdated(typeof d.updated === 'string' ? d.updated : null)
-        })
-        .catch(() => {})
-      loadShipPosition()
-        .then((s: any) => {
-          if (!s) return
-          const pos = shipPosFromSnapshot(s)
-          if (pos) setShipPos(pos)
-        })
-        .catch(() => {})
-      loadShipTrack()
-        .then((tr: any) => {
-          if (!tr) return
-          setShipTrackPoints(normalizeShipTrackPoints(tr.points))
-        })
-        .catch(() => {})
-      loadIngestStatus()
-        .then((s: unknown) => {
-          if (!s || typeof s !== 'object') return
-          setIngestStatus(s as Record<string, unknown>)
-        })
-        .catch(() => setIngestStatus(null))
-      loadTrends()
-        .then((t: unknown) => setTrends(t))
-        .catch(() => setTrends(null))
-      loadRedditIntel().then(setRedditIntel).catch(() => setRedditIntel(EMPTY_REDDIT_INTEL))
-    }, 5 * 60 * 1000)
-
-    return () => { cancelled = true; clearInterval(refresh) }
+    return () => { cancelled = true }
   }, [])
 
   if (err) return <div className="shell"><p className="error-banner">{err}</p></div>
@@ -179,6 +144,11 @@ export default function App() {
   return (
     <div className="shell">
       <Ticker items={news.items} />
+
+      <div className="archive-banner" role="note">
+        <strong>ARCHIVED PROJECT</strong> · Retired {ARCHIVED_DATE}. Data is frozen at the final sync and no longer
+        updates. Kept as a record of how the MV Hondius hantavirus story was tracked, not as current information.
+      </div>
 
       <div className="source-bar">
         // SOURCE: WHO DON599 - CDC - REUTERS - BBC - LAST SYNC: {new Date(news.fetched_at).toUTCString().slice(0,25)}
@@ -204,7 +174,7 @@ export default function App() {
           H2H transmission: limited close contact only.
         </div>
         <div style={{marginLeft:'auto',display:'flex',flexDirection:'column',alignItems:'flex-end',gap:4}}>
-          <span className="top-badge">ACTIVE OUTBREAK</span>
+          <span className="top-badge top-badge--archived">ARCHIVED</span>
           <span style={{fontSize:'.65rem',color:'var(--muted)',fontFamily:"'Share Tech Mono',monospace",textAlign:'right'}}>
             SYNCED {((registryUpdated ?? cases.updated) || '').slice(0, 10)}
             {' · '}
@@ -215,7 +185,7 @@ export default function App() {
 
       <p className="disclaimer">{cases.disclaimer}</p>
 
-      {/* Main 3-column grid â€” fixed height, does not stretch */}
+      {/* Main 3-column grid — fixed height, does not stretch */}
       <div className="main-grid">
         <div className="left-col">
           <StatsPanel cases={registry as any[]} regions={cases.regions} />
@@ -262,16 +232,9 @@ export default function App() {
       </div>
 
       <footer className="footer">
-        // Reddit + news refresh every ingest. Case counts come from cases-individual.json (AI/manual).
-        // Region sidebar + map tint use cases.json (edit by hand). Canary reads all JSON under public/data/.
+        // Retired project, archived {ARCHIVED_DATE}. Headlines, Reddit posts and case counts are from the final ingest.
+        // Case counts came from cases-individual.json (AI/manual); region sidebar + map tint from cases.json.
       </footer>
     </div>
   )
 }
-
-
-
-
-
-
-

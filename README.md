@@ -1,104 +1,54 @@
-# Outbreak signals dashboard
+# Hantavirus Signal Desk
 
-Static React dashboard for **map + curated case ledger + RSS ingest**, built with Vite and deployed to **GitHub Pages** from Actions.
+> **Archived project.** Retired 30 November 2026. The dashboard stays online as a record, with its data frozen at the final sync. It no longer updates and is not a source of current health information.
 
-**Project overview & architecture:** [`PROJECT.md`](PROJECT.md)  
-**Conventions, Mapbox/iOS pitfalls, ingest notes (for collaborators / AI):** [`CODE_RULES.md`](CODE_RULES.md)
+**Live (frozen) dashboard:** https://beastros.github.io/hantavirus-dashboard/
 
----
+A personal outbreak-tracking dashboard built in May 2026 to follow the Andes-strain hantavirus cluster linked to the expedition ship **MV Hondius**. It pulled together official reports, news and public discussion into one "signal desk" view, refreshed automatically every 15 minutes while the story was active.
 
-## Prerequisites
+## What it showed
 
-- **Node.js** 18+ (CI uses 22)
-- **Mapbox access token** for the map ([account.mapbox.com](https://account.mapbox.com/access-tokens/))
+- **Outbreak map** (Mapbox): case locations, likely origins, affected countries and the ship's track.
+- **Case registry**: one row per reported case with nationality, location, outcome and source, plus outcome charts.
+- **Headline ticker and news feed** from WHO, CDC, BBC, STAT, NEJM, The Lancet, the Guardian, the New York Times and Science News, filtered by keyword.
+- **Reddit intel**: hot and new posts from r/hantavirus.
+- **Ship panel and strain readout**: the MV Hondius route and status, and key facts about the Andes virus.
+- **Canary panel**: simple early-warning signals: stale feeds, rising counts, spikes in search interest.
 
----
+## How it worked
 
-## Local development
+```
+RSS feeds + Reddit + ship AIS ──► ingest/run.py (Python, every 15 min on GitHub Actions)
+                                    │  keyword filter, Claude extracts case details from articles
+                                    ▼
+                              public/data/*.json  ──► React + Vite dashboard ──► GitHub Pages
+```
 
-From the repository root (folder name may differ after clone):
+- **Frontend:** React 18, TypeScript, Vite, Mapbox GL (`src/`).
+- **Ingest:** Python 3.12 with feedparser and httpx; the Anthropic API turned news articles into structured case rows (`ingest/`).
+- **Hosting:** GitHub Pages, rebuilt after each ingest.
+
+Architecture and data contracts: [PROJECT.md](PROJECT.md). Conventions and lessons learned (Mapbox on iPhone, RSS date handling): [CODE_RULES.md](CODE_RULES.md).
+
+## Retirement notes
+
+- The scheduled ingest workflow was removed, so nothing runs or calls paid APIs any more. The ingest code is kept in `ingest/` for reference.
+- The dashboard's clock is pinned to the final sync (`src/archive.ts`), so "time ago" labels and staleness checks read exactly as they did on the last live day.
+- The Reddit column shows the last snapshot that had posts (17 November 2026); Reddit stopped returning listings to the ingest after that.
+- The map relies on the `VITE_MAPBOX_TOKEN` repository secret, which is built into the published site. Keep that token valid, or the map goes blank.
+
+## Run it locally
+
+Requires Node.js 18+ and, for the map, a Mapbox token.
 
 ```bash
 npm install
-cp .env.example .env.local   # Windows: copy .env.example .env.local
-# Edit .env.local — set VITE_MAPBOX_TOKEN=pk.…
+cp .env.example .env.local   # set VITE_MAPBOX_TOKEN=pk.…
 npm run dev
 ```
 
-Open the URL Vite prints (usually `http://localhost:5173/`).
-
-Without `VITE_MAPBOX_TOKEN`, the rest of the UI still loads; the map area shows **MAP OFFLINE** with setup instructions.
-
-## Production build
-
-```bash
-npm run build
-npm run preview   # optional smoke test of dist/
-```
-
-`vite.config.ts` sets `base` to `/${repoName}/` when `GITHUB_REPOSITORY` is set in the environment (GitHub Actions). Locally, `base` is `/`.
-
----
-
-## GitHub Pages (one-time repo settings)
-
-1. **Settings → Pages → Build and deployment → Source:** choose **GitHub Actions** (not “Deploy from a branch”).
-2. **Settings → Secrets and variables → Actions:** add repository secret **`VITE_MAPBOX_TOKEN`** (same value as local `.env.local`). The **GitHub Pages** workflow (`/.github/workflows/pages.yml`) injects it at build time; the build log prints `Token present: true/false` (boolean only, not the secret).
-3. Push to `main`. Workflow **GitHub Pages** builds the repo root, uploads the **`dist/`** artifact, and deploys.
-4. Open `https://<user>.github.io/<repository>/` (note trailing slash behavior is normal).
-
-**Troubleshooting**
-
-- **Blank map on live site:** missing or wrong `VITE_MAPBOX_TOKEN` secret → rebuild after fixing.
-- **JSON or JS 404 under `/repo/...`:** `base` mismatch → confirm the Pages workflow passes `GITHUB_REPOSITORY` (it does by default via `${{ github.repository }}`).
-- **Map OK on desktop but blank on iPhone:** see [`CODE_RULES.md`](CODE_RULES.md) (grid height + globe fallback).
-
----
-
-## Data files (`public/data/`)
-
-| File | Role |
-|------|------|
-| `cases.json` | Curated regions, counts, outbreak level, **primary source URLs**; includes `disclaimer`. |
-| `cases-individual.json` | Per-case rows for table, map dots, traceback lines (ingest merges with seeds). |
-| `news.json` | Ingest output: keyword-filtered headlines for ticker + intel feed. |
-| `ship-position.json` | Latest AIS-style snapshot when ingest has `AIS_API_KEY` (optional). |
-| `ship-track.json` | Time-ordered `{t, lat, lng, …}` breadcrumbs for the **nominal ship path** on the map (seeded + AIS appends). |
-| `ingest-status.json`, `trends.json`, `last-build.txt` | Run metadata / optional features / rebuild stamp. |
-
-More detail: [`PROJECT.md`](PROJECT.md).
-
----
-
-## Ingest (Python)
-
-Feeds and keywords: `ingest/sources.yaml`.
-
-```bash
-cd ingest
-python -m venv .venv
-# Windows: .venv\Scripts\activate   | macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-python run.py
-```
-
-**Optional environment variables** (for full ingest behavior): `ANTHROPIC_API_KEY`, `AIS_API_KEY`. Without them, RSS and file writes still run where applicable.
-
-GitHub runs **Ingest RSS + AI extraction** (`.github/workflows/ingest.yml`) on a **15-minute** schedule and on demand; it may commit updates under `public/data/`, which triggers a new Pages build.
-
-Respect each feed site’s terms and robots policy when changing sources.
-
----
-
-## Go-live checklist (stopping point)
-
-- [ ] `npm run build` succeeds locally.
-- [ ] `VITE_MAPBOX_TOKEN` in **Actions secrets**; Pages workflow green on `main`.
-- [ ] Live URL: ticker + sidebars + **map** (pan/zoom); spot-check **mobile** width.
-- [ ] `public/data/*.json` committed so first clone works without waiting for ingest.
-
----
+Without a token, everything except the map still loads.
 
 ## Honest use
 
-Reporting for rare diseases is uneven. Treat the map as **“what we linked and counted under our rules”**, not a complete global surveillance picture. Keep `disclaimer` in `cases.json` accurate.
+Reporting on rare diseases is uneven. The figures are what this project linked and counted under its own rules at the time, not a complete or official surveillance record.
